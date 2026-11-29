@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141413">
+<title>Timegrapher Arami</title>
+<style>
+:root{
+  --bg:#f6f5f2; --surface:#ffffff; --surface2:#efede8; --text:#1d1d1b; --muted:#6b6a65; --border:#e0ded8;
+  --accent:#1f6feb; --tic:#1f6feb; --toc:#d9480f; --good:#2f8a3e; --warn:#b7791f; --bad:#c92a2a; --tape:#fcfbf8; --grid:#e8e6e0;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141413; --surface:#1f1f1d; --surface2:#2a2a27; --text:#ecebe6; --muted:#a3a29c; --border:#36352f;
+    --accent:#5b9bff; --tic:#5b9bff; --toc:#ff8a4c; --good:#5cc06c; --warn:#e0a83a; --bad:#ff6b6b; --tape:#191918; --grid:#2c2b28;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141413; --surface:#1f1f1d; --surface2:#2a2a27; --text:#ecebe6; --muted:#a3a29c; --border:#36352f;
+  --accent:#5b9bff; --tic:#5b9bff; --toc:#ff8a4c; --good:#5cc06c; --warn:#e0a83a; --bad:#ff6b6b; --tape:#191918; --grid:#2c2b28;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:560px;margin:0 auto;padding:12px 16px 40px}
+h1{font-size:18px;margin:4px 0 10px;font-weight:650;letter-spacing:.2px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{grid-column:1/-1}
+.lab{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.val{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.big .val{font-size:46px}
+.unit{font-size:15px;font-weight:500;color:var(--muted);margin-left:3px}
+.sub{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--surface2);color:var(--muted)}
+.badge.good{color:var(--good)} .badge.warn{color:var(--warn)} .badge.bad{color:var(--bad)}
+button{font:inherit;border:0;border-radius:12px;padding:14px 18px;font-weight:650;cursor:pointer}
+#go{width:100%;font-size:18px;background:var(--accent);color:#fff}
+#go.stop{background:var(--bad)}
+button.sec{background:var(--surface2);color:var(--text);padding:8px 12px;font-weight:550}
+.meter{height:10px;background:var(--surface2);border-radius:6px;overflow:hidden;flex:1;min-width:80px}
+.meter>div{height:100%;width:0;background:var(--good);transition:width .12s}
+#flash{width:14px;height:14px;border-radius:50%;background:var(--surface2);flex:none}
+#flash.on{background:var(--accent)}
+#status{font-size:14px;margin:8px 0 0;min-height:20px}
+.prog{height:6px;background:var(--surface2);border-radius:4px;overflow:hidden;margin-top:8px}
+.prog>div{height:100%;width:0;background:var(--accent)}
+canvas{width:100%;display:block;border-radius:10px;background:var(--tape);border:1px solid var(--border)}
+#tape{height:280px}
+#shape{height:120px}
+details summary{cursor:pointer;font-weight:600;padding:2px 0}
+label{display:block;margin:10px 0 0;font-size:14px}
+select,input[type=number]{font:inherit;width:100%;padding:8px;border-radius:9px;border:1px solid var(--border);background:var(--surface2);color:var(--text);margin-top:4px}
+input[type=range]{width:100%;margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:5px 4px;border-bottom:1px solid var(--border)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:550}
+.legend{font-size:12px;color:var(--muted);margin-top:6px}
+.legend b{font-weight:600}
+.tic{color:var(--tic)} .toc{color:var(--toc)}
+.err{color:var(--bad)}
+ul{padding-left:20px;margin:6px 0} li{margin:3px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Timegrapher Arami</h1>
+
+<div class="card">
+  <div class="grid">
+    <div class="big">
+      <div class="lab">Marcha</div>
+      <div><span class="val" id="vRate">—</span><span class="unit">s/día</span></div>
+      <div class="sub" id="vRateSub">&nbsp;</div>
+    </div>
+    <div>
+      <div class="lab">Amplitud</div>
+      <div><span class="val" id="vAmp">—</span><span class="unit">°</span></div>
+    </div>
+    <div>
+      <div class="lab">Error de golpe</div>
+      <div><span class="val" id="vBe">—</span><span class="unit">ms</span></div>
+    </div>
+    <div>
+      <div class="lab">BPH</div>
+      <div><span class="val" id="vBph" style="font-size:24px">—</span></div>
+    </div>
+    <div>
+      <div class="lab">Calidad</div>
+      <div style="margin-top:6px"><span class="badge" id="vQual">—</span></div>
+      <div class="sub" id="vQualSub"></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <button id="go">Empezar</button>
+  <div class="prog"><div id="prog"></div></div>
+  <div id="status">Pon el reloj en la base, pegado al micrófono, y pulsa Empezar.</div>
+  <div class="row" style="margin-top:10px">
+    <span class="lab" style="width:86px">Tic vs ruido</span>
+    <div class="meter"><div id="mSnr"></div></div>
+    <div id="flash"></div>
+  </div>
+  <div class="sub" id="mSnrTxt" style="margin-left:96px">&nbsp;</div>
+  <div class="row" style="margin-top:4px">
+    <span class="lab" style="width:86px">Nivel</span>
+    <div class="meter"><div id="mLvl"></div></div>
+    <div style="width:14px"></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between">
+    <div class="lab">Cinta</div>
+    <div class="row" style="gap:6px">
+      <span class="sub">Ancho</span>
+      <select id="zoom" style="width:auto;margin:0;padding:4px 8px">
+        <option value="5">5 ms</option><option value="10">10 ms</option><option value="20" selected>20 ms</option><option value="50">50 ms</option><option value="100">100 ms</option>
+      </select>
+    </div>
+  </div>
+  <canvas id="tape" style="margin-top:8px"></canvas>
+  <div class="legend">Cada punto es un golpe: <b class="tic">tic</b> y <b class="toc">tac</b>. Línea recta hacia abajo = 0 s/día; inclinada a la derecha = adelanta, a la izquierda = atrasa. Dos líneas separadas = error de golpe.</div>
+  <div class="lab" style="margin-top:12px">Forma del tic (promedio)</div>
+  <canvas id="shape" style="margin-top:8px"></canvas>
+  <div class="legend">Marcas: <b>A</b> = desbloqueo, <b>C</b> = caída. La distancia A–C da la amplitud.</div>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between">
+    <div class="lab">Lecturas anteriores</div>
+    <button class="sec" id="clearHist">Borrar</button>
+  </div>
+  <div id="spread" class="sub" style="margin:6px 0"></div>
+  <table>
+    <thead><tr><th>Hora</th><th>Marcha</th><th>Amp.</th><th>Golpe</th><th>Calidad</th></tr></thead>
+    <tbody id="hist"></tbody>
+  </table>
+</div>
+
+<div class="card">
+  <details>
+    <summary>Ajustes</summary>
+    <div class="two">
+      <label>BPH
+        <select id="sBph">
+          <option value="0">Automático</option>
+          <option value="18000">18000</option>
+          <option value="19800">19800</option>
+          <option value="21600">21600 (NH35)</option>
+          <option value="25200">25200</option>
+          <option value="28800">28800</option>
+          <option value="36000">36000</option>
+        </select>
+      </label>
+      <label>Ángulo de levantamiento (°)
+        <input type="number" id="sLift" min="30" max="70" step="0.5" value="53">
+      </label>
+      <label>Tiempo de lectura
+        <select id="sDur">
+          <option value="10">10 s</option><option value="20">20 s</option><option value="30" selected>30 s</option><option value="60">60 s</option><option value="120">120 s</option>
+        </select>
+      </label>
+      <label>Filtro (corta graves)
+        <select id="sHp">
+          <option value="500">500 Hz</option><option value="1000">1000 Hz</option><option value="2000" selected>2000 Hz</option><option value="3000">3000 Hz</option><option value="5000">5000 Hz</option>
+        </select>
+      </label>
+    </div>
+    <label>Umbral de detección: <span id="sSensTxt"></span>
+      <input type="range" id="sSens" min="15" max="70" step="1" value="40">
+    </label>
+    <label>Ganancia: <span id="sGainTxt"></span>
+      <input type="range" id="sGain" min="1" max="60" step="1" value="10">
+    </label>
+    <p class="sub">La ganancia solo cambia la barra de nivel; la medición no depende de ella. Si la calidad sale mala, prueba otro filtro o baja el umbral.</p>
+  </details>
+</div>
+
+<div class="card">
+  <details>
+    <summary>Consejos para lecturas repetibles</summary>
+    <ul>
+      <li>Reloj pegado al micrófono (abajo del teléfono, normalmente) y en la misma posición cada vez.</li>
+      <li>Silencio alrededor; no toques el teléfono ni la mesa mientras mide.</li>
+      <li>Usa 30 s o más. Los primeros 2 s no se cuentan, para que no salga el golpe de tu dedo.</li>
+      <li>El "±" junto a la marcha dice cuánto puede variar esa lectura. Si dos lecturas seguidas difieren más que eso, algo se movió o hubo ruido.</li>
+      <li>La amplitud por micrófono es aproximada; compárala entre tus relojes más que como número exacto.</li>
+    </ul>
+  </details>
+</div>
+</main>
+
+<script>
+/*ENGINE_START*/
+var TG = (function(){
+  var STD_BPH = [14400, 18000, 19800, 21600, 25200, 28800, 36000];
+
+  function biquad(type, fs, fc){
+    var w0 = 2*Math.PI*fc/fs, c = Math.cos(w0), al = Math.sin(w0)/(2*Math.SQRT1_2), b0,b1,b2;
+    if (type === 'hp'){ b0=(1+c)/2; b1=-(1+c); b2=(1+c)/2; }
+    else { b0=(1-c)/2; b1=1-c; b2=(1-c)/2; }
+    var a0=1+al;
+    return {b0:b0/a0,b1:b1/a0,b2:b2/a0,a1:(-2*c)/a0,a2:(1-al)/a0,x1:0,x2:0,y1:0,y2:0};
+  }
+
+  // Front end: filter, rectify, smooth, decimate to ~12 kHz envelope.
+  function Front(fs, hpHz, maxSeconds){
+    this.fs = fs;
+    this.D = Math.max(1, Math.round(fs/12000));
+    this.envRate = fs/this.D;
+    this.filters = [biquad('hp',fs,hpHz), biquad('hp',fs,hpHz)];
+    if (fs > 30000) this.filters.push(biquad('lp',fs,12000));
+    this.k = 1 - Math.exp(-1/(fs*0.00015));
+    this.s = 0; this.cnt = 0;
+    this.env = new Float32Array(Math.ceil(this.envRate*maxSeconds) + 64);
+    this.n = 0; this.samples = 0; this.warm = Math.round(fs*0.05);
+  }
+  Front.prototype.push = function(x, gain){
+    var F = this.filters, nf = F.length, k = this.k, s = this.s, cnt = this.cnt, D = this.D;
+    var pk = 0, envMax = 0;
+    for (var i=0;i<x.length;i++){
+      var y = x[i]*gain;
+      for (var j=0;j<nf;j++){
+        var f = F[j];
+        var o = f.b0*y + f.b1*f.x1 + f.b2*f.x2 - f.a1*f.y1 - f.a2*f.y2;
+        f.x2=f.x1; f.x1=y; f.y2=f.y1; f.y1=o; y=o;
+      }
+      if (this.samples + i < this.warm) y = 0; // filter settling
+      var a = y<0?-y:y;
+      if (a>pk) pk=a;
+      s += k*(a-s);
+      if (++cnt === D){
+        cnt = 0;
+        if (this.n < this.env.length) this.env[this.n++] = s;
+        if (s>envMax) envMax=s;
+      }
+    }
+    this.s = s; this.cnt = cnt; this.samples += x.length;
+    return {peak:pk, envMax:envMax};
+  };
+
+  function percentile(arr, from, to, p){
+    var len = to-from; if (len<=0) return 0;
+    var step = Math.max(1, Math.floor(len/40000)), tmp = [];
+    for (var i=from;i<to;i+=step) tmp.push(arr[i]);
+    tmp.sort(function(a,b){return a-b;});
+    return tmp[Math.min(tmp.length-1, Math.max(0, Math.floor(p*tmp.length)))];
+  }
+  function median(a){ var b=a.slice().sort(function(x,y){return x-y;}); var m=b.length>>1; return b.length?(b.length%2?b[m]:(b[m-1]+b[m])/2):0; }
+
+  function detect(env, from, to, thr, refr, peakWin){
+    var out = [], last = -1e12;
+    for (var i=from+1;i<to-peakWin;i++){
+      if (env[i]>thr && env[i-1]<=thr && i-last>=refr){
+        var best=i, bv=env[i];
+        for (var j=i+1;j<=i+peakWin;j++) if (env[j]>bv){bv=env[j];best=j;}
+        out.push(best); last = best; i = best;
+      }
+    }
+    return out;
+  }
+
+  function nearestBph(bph){
+    var best=STD_BPH[0], bd=1e9;
+    for (var i=0;i<STD_BPH.length;i++){ var d=Math.abs(Math.log(bph/STD_BPH[i])); if (d<bd){bd=d;best=STD_BPH[i];} }
+    return best;
+  }
+
+  function fit2(ns, ts){
+    var m=ns.length, sn=0, st=0, snn=0, snt=0;
+    for (var i=0;i<m;i++){ sn+=ns[i]; st+=ts[i]; snn+=ns[i]*ns[i]; snt+=ns[i]*ts[i]; }
+    var den = m*snn - sn*sn; if (!den) return null;
+    var p = (m*snt - sn*st)/den, a = (st - p*sn)/m;
+    return {a:a, p:p};
+  }
+
+  // Assign beat numbers: search period and phase that line up the most clicks
+  // (period within about ±1000 s/day of nominal), so noise or missing beats
+  // cannot shift the count.
+  function foldSearch(times, P){
+    var m = times.length, T0 = times[0], dur = times[m-1]-T0;
+    var bw = Math.min(0.003, P/20), nb = Math.max(8, Math.round(P/bw));
+    var dp = 0.0015/Math.max(1, dur/P), bestS = -1, bestP = P, bestB = 0, hist = new Int32Array(nb), i, b;
+    for (var p = P*0.988; p <= P*1.012; p += dp){
+      hist.fill(0);
+      for (i=0;i<m;i++){ var ph = (times[i]-T0)/p; ph -= Math.floor(ph); var bi = Math.floor(ph*nb); if (bi>=nb) bi=nb-1; hist[bi]++; }
+      for (b=0;b<nb;b++){ var sc = hist[b] + hist[(b+1)%nb]; if (sc > bestS){ bestS=sc; bestP=p; bestB=b; } }
+    }
+    return {S:bestS, a:T0 + (bestB+1)/nb*bestP, p:bestP, chance:2*m/nb};
+  }
+
+  // Which standard BPH lines up the clicks best (ties go to the slower one).
+  function autoBph(times){
+    if (times.length < 6) return 0;
+    var sc = {}, best = 0, bv = -1, i;
+    for (i=0;i<STD_BPH.length;i++){ var f = foldSearch(times, 3600/STD_BPH[i]); sc[STD_BPH[i]] = f.S - f.chance; if (sc[STD_BPH[i]] > bv){ bv = sc[STD_BPH[i]]; best = STD_BPH[i]; } }
+    if (sc[best/2] !== undefined && sc[best/2] >= 0.8*bv) best = best/2;
+    return best;
+  }
+
+  function assignIndices(times, P){
+    var m = times.length; if (m < 4) return [];
+    var fsr = foldSearch(times, P), i;
+    var a = fsr.a, pp = fsr.p;
+    function pick(tol){
+      var out = [];
+      for (var i=0;i<m;i++){
+        var n = Math.round((times[i]-a)/pp), r = times[i]-(a+n*pp);
+        if (Math.abs(r) > tol) continue;
+        var last = out[out.length-1];
+        if (last && last.n === n){ if (Math.abs(r) < Math.abs(last.r)) out[out.length-1] = {i:i,n:n,r:r}; }
+        else out.push({i:i,n:n,r:r});
+      }
+      return out;
+    }
+    var kept = pick(0.15*P);
+    if (kept.length >= 6){
+      var ns=[], ts=[]; for (i=0;i<kept.length;i++){ ns.push(kept[i].n); ts.push(times[kept[i].i]); }
+      var f = fit2(ns, ts);
+      if (f && Math.abs(f.p/P-1) < 0.015){ a=f.a; pp=f.p; kept = pick(0.12*P); }
+    }
+    var n0 = kept.length ? kept[0].n : 0;
+    for (i=0;i<kept.length;i++) kept[i].n -= n0;
+    return kept;
+  }
+
+  function solve3(S, b){
+    var a=S[0][0],bb=S[0][1],c=S[0][2],d=S[1][0],e=S[1][1],f=S[1][2],g=S[2][0],h=S[2][1],k=S[2][2];
+    var A=e*k-f*h, B=-(d*k-f*g), C=d*h-e*g;
+    var det=a*A+bb*B+c*C; if (Math.abs(det)<1e-18) return null;
+    var inv=[[A/det,-(bb*k-c*h)/det,(bb*f-c*e)/det],[B/det,(a*k-c*g)/det,-(a*f-c*d)/det],[C/det,-(a*h-bb*g)/det,(a*e-bb*d)/det]];
+    return {x:[inv[0][0]*b[0]+inv[0][1]*b[1]+inv[0][2]*b[2], inv[1][0]*b[0]+inv[1][1]*b[1]+inv[1][2]*b[2], inv[2][0]*b[0]+inv[2][1]*b[1]+inv[2][2]*b[2]], inv:inv};
+  }
+
+  // t = a + n*p + q*d, robust (iterative MAD rejection)
+  function robustFit(ns, qs, ts){
+    var m = ns.length, mask = [], i, it, res = null, n0 = ns[0], t0 = ts[0];
+    for (i=0;i<m;i++) mask.push(true);
+    for (it=0; it<6; it++){
+      var S=[[0,0,0],[0,0,0],[0,0,0]], b=[0,0,0], cnt=0, c0=0, c1=0;
+      for (i=0;i<m;i++){ if(!mask[i]) continue; var x=[1, ns[i]-n0, qs[i]], y=ts[i]-t0; cnt++; if(qs[i])c1++; else c0++;
+        for (var r=0;r<3;r++){ b[r]+=x[r]*y; for (var c=0;c<3;c++) S[r][c]+=x[r]*x[c]; } }
+      if (cnt < 8 || c0 < 3 || c1 < 3) return null;
+      var sol = solve3(S,b); if (!sol) return null;
+      var co = sol.x, absr = [], allr = [];
+      for (i=0;i<m;i++){ var e = (ts[i]-t0) - (co[0] + co[1]*(ns[i]-n0) + co[2]*qs[i]); allr.push(e); if (mask[i]) absr.push(Math.abs(e)); }
+      var mad = median(absr)*1.4826;
+      var ss=0; for (i=0;i<m;i++) if (mask[i]) ss += allr[i]*allr[i];
+      var sigma = Math.sqrt(ss/Math.max(1,cnt-3));
+      res = {a:co[0]+t0-co[1]*n0, p:co[1], d:co[2], sigma:sigma, seP:sigma*Math.sqrt(sol.inv[1][1]), seD:sigma*Math.sqrt(sol.inv[2][2]), used:cnt, mask:mask.slice(), resid:allr};
+      var lim = Math.max(4*mad, 0.00015), changed = false;
+      for (i=0;i<m;i++){ var nm = Math.abs(allr[i]) < lim; if (nm !== mask[i]){ mask[i]=nm; changed=true; } }
+      if (!changed) break;
+    }
+    return res;
+  }
+
+  // Amplitude from the averaged tick: time from the unlock (A) to the drop (C),
+  // each taken at its steepest rise, which is steadier than taking peaks.
+  function amplitudeFromTemplate(T, envRate, bph, lift){
+    var N=T.length, k, D=new Float64Array(N), dMax=0;
+    for (k=1;k<N-1;k++){ D[k]=T[k+1]-T[k-1]; if (D[k]>dMax) dMax=D[k]; }
+    if (!(dMax>0)) return null;
+    var nq=Math.max(8, Math.round(0.004*envRate)), sd=0;
+    for (k=1;k<nq;k++) sd+=D[k]*D[k];
+    sd=Math.sqrt(sd/(nq-1));
+    var rth=Math.max(6*sd, 0.05*dMax);
+    var rises=[], gap=Math.round(0.0008*envRate);
+    for (k=2;k<N-2;k++){
+      if (D[k]>D[k-1] && D[k]>=D[k+1] && D[k]>rth){
+        var lr=rises[rises.length-1];
+        if (lr && k-lr.k<gap){ if (D[k]>lr.v) rises[rises.length-1]={k:k,v:D[k]}; }
+        else rises.push({k:k,v:D[k]});
+      }
+    }
+    if (rises.length<2) return null;
+    var f=bph/7200;
+    function tOf(amp){ return Math.asin(Math.min(1, lift/(2*amp)))/(Math.PI*f); }
+    var A=rises[0], tmin=tOf(380)*0.9, tmax=tOf(110), C=null;
+    for (k=1;k<rises.length;k++){
+      var dt=(rises[k].k-A.k)/envRate;
+      if (dt>=tmin && dt<=tmax && (!C || rises[k].v>C.v)) C=rises[k];
+    }
+    if (!C) return null;
+    var t=(C.k-A.k)/envRate;
+    return {amp:lift/(2*Math.sin(Math.PI*f*t)), A:A.k, C:C.k, t:t};
+  }
+
+  // Offset L (samples) such that B[k+L] best matches A[k]
+  function templateOffset(A, B, maxLag){
+    var best=0, bv=-1, L, k, vals={};
+    function c(L){ var s=0; for (var k=0;k<A.length;k++){ var j=k+L; if (j>=0 && j<B.length) s+=A[k]*B[j]; } return s; }
+    for (L=-maxLag; L<=maxLag; L++){ var v=c(L); vals[L]=v; if (v>bv){bv=v;best=L;} }
+    var ym=vals[best-1], yp=vals[best+1], frac=0;
+    if (ym!==undefined && yp!==undefined){ var den=ym-2*bv+yp; if (den<0) frac=0.5*(ym-yp)/den; }
+    return best+Math.max(-0.5,Math.min(0.5,frac));
+  }
+
+  // Main analysis over env[from..to). opts: {bph (0=auto), lift, sens, iters}
+  function analyze(env, from, to, envRate, opts){
+    var R = {ok:false};
+    var len = to-from;
+    if (len < envRate*3){ R.msg = 'Escuchando…'; return R; }
+    var noise = percentile(env,from,to,0.5), peak = percentile(env,from,to,0.997);
+    R.noise = noise; R.peak = peak; R.snr = peak/Math.max(noise,1e-12);
+    if (R.snr < 2.2){ R.msg = 'No se distingue el tic del ruido.'; return R; }
+    var thr = noise + opts.sens*(peak-noise);
+    R.thr = thr;
+    var peakWin = Math.round(0.02*envRate);
+    var c0 = detect(env, from, to, thr, Math.round(0.07*envRate), peakWin);
+    if (c0.length < 8){ R.msg = 'Se detectan pocos golpes.'; return R; }
+    var i, detBph = autoBph(c0.map(function(c){return c/envRate;}));
+    R.detBph = detBph;
+    var bph = opts.bph || detBph;
+    if (!bph){ R.msg = 'No se pudo saber el BPH.'; return R; }
+    R.bph = bph;
+    var P = 3600/bph, Pn = P*envRate;
+    var coarse = detect(env, from, to, thr, Math.round(0.55*Pn), peakWin);
+    var ctimes = coarse.map(function(c){return c/envRate;});
+    var kept = assignIndices(ctimes, P);
+    if (kept.length < 10){ R.msg = 'Se detectan pocos golpes seguidos.'; return R; }
+
+    // Template alignment per parity (tic / tac)
+    var pre = Math.min(Math.round(0.025*envRate), Math.round(0.35*Pn));
+    var post = Math.min(Math.round(0.04*envRate), Math.round(0.5*Pn));
+    var W = pre+post, maxLag = Math.min(Math.round(0.012*envRate), Math.round(0.15*Pn));
+    // Beats the threshold missed get a predicted position; the template match
+    // below keeps them only if a real tick is there.
+    var kn=[], kp=[], have={};
+    for (i=0;i<kept.length;i++){ kn.push(kept[i].n); kp.push(coarse[kept[i].i]); have[kept[i].n]=coarse[kept[i].i]; }
+    var lf = fit2(kn, kp);
+    var nLo = lf ? Math.ceil((from-lf.a)/lf.p) : 0, nHi = lf ? Math.floor((to-lf.a)/lf.p) : kept[kept.length-1].n;
+    var beats = [];
+    for (var nn=nLo; nn<=nHi; nn++){
+      var pos = (nn in have) ? have[nn] : Math.round(lf.a + nn*lf.p);
+      if (pos-pre-maxLag-2 < from || pos+post+maxLag+2 >= to) continue;
+      beats.push({pos:pos, n:nn, q:((nn%2)+2)%2, lag:0, score:(nn in have)?1:0, guess:!(nn in have)});
+    }
+    if (beats.length < 10){ R.msg = 'Se detectan pocos golpes.'; return R; }
+    var E = function(idx){ var v = env[idx]-noise; return v>0?v:0; };
+    var T = [new Float64Array(W), new Float64Array(W)], iters = opts.iters || 3, q, k, bt;
+    for (var it=0; it<iters; it++){
+      var cnt = [0,0];
+      T = [new Float64Array(W), new Float64Array(W)];
+      for (i=0;i<beats.length;i++){
+        bt = beats[i]; if ((it===0 && bt.guess) || (it>0 && bt.score < 0.5)) continue;
+        var st = bt.pos + Math.round(bt.lag) - pre;
+        for (k=0;k<W;k++) T[bt.q][k] += E(st+k);
+        cnt[bt.q]++;
+      }
+      for (q=0;q<2;q++) if (cnt[q]) for (k=0;k<W;k++) T[q][k] /= cnt[q];
+      var tn = [0,0]; for (q=0;q<2;q++){ var s2=0; for (k=0;k<W;k++) s2+=T[q][k]*T[q][k]; tn[q]=Math.sqrt(s2)||1; }
+      for (i=0;i<beats.length;i++){
+        bt = beats[i]; var Tq = T[bt.q];
+        var corrAt = function(L){ var st=bt.pos+L-pre, s=0; for (var kk=0;kk<W;kk++) s+=Tq[kk]*E(st+kk); return s; };
+        var best = 0, bv = -1, L;
+        for (L=-maxLag; L<=maxLag; L+=2){ var v = corrAt(L); if (v>bv){bv=v;best=L;} }
+        for (L=best-1; L<=best+1; L+=2){ if (L<-maxLag||L>maxLag) continue; var v2=corrAt(L); if (v2>bv){bv=v2;best=L;} }
+        var ym = corrAt(best-1), yp = corrAt(best+1), den = ym - 2*bv + yp, frac = 0;
+        if (den < 0) frac = 0.5*(ym-yp)/den;
+        if (frac>0.5) frac=0.5; if (frac<-0.5) frac=-0.5;
+        var st2 = bt.pos+best-pre, en=0; for (k=0;k<W;k++){ var e=E(st2+k); en+=e*e; }
+        bt.lag = best+frac; bt.score = bv/(tn[bt.q]*(Math.sqrt(en)||1));
+      }
+    }
+    // Reference point: onset of the tic template; the tac template is placed
+    // against it by cross-correlation, so both refer to the same moment.
+    var ref = [pre, pre];
+    var Mx=0; for (k=0;k<W;k++) if (T[0][k]>Mx) Mx=T[0][k];
+    var th = 0.2*Mx;
+    for (k=1;k<W;k++) if (T[0][k]>=th){ ref[0] = (k-1) + (th-T[0][k-1])/((T[0][k]-T[0][k-1])||1); break; }
+    ref[1] = ref[0] + templateOffset(T[0], T[1], maxLag);
+    var ns=[], qs=[], ts=[], good=[];
+    for (i=0;i<beats.length;i++){
+      bt = beats[i]; if (bt.score < 0.5) continue;
+      bt.t = (bt.pos + bt.lag - pre + ref[bt.q])/envRate;
+      ns.push(bt.n); qs.push(bt.q); ts.push(bt.t); good.push(bt);
+    }
+    var F = robustFit(ns, qs, ts);
+    if (!F){ R.msg = 'Lectura inestable, revisa la posición del reloj.'; return R; }
+    var rate = 86400*(P/F.p - 1);
+    var rateSE = 86400*P/(F.p*F.p)*F.seP;
+    var expected = Math.max(1, Math.floor(len/envRate/P));
+    R.ok = true; R.rate = rate; R.rateSE = rateSE; R.be = Math.abs(F.d)*1000; R.beSE = F.seD*1000;
+    R.sigmaMs = F.sigma*1000; R.used = F.used; R.expected = expected; R.coverage = F.used/expected;
+    R.fit = F; R.P = P;
+    var amps = [];
+    R.tpl = [];
+    // Median template (robust to stray clicks) for the amplitude.
+    var TM = [];
+    for (q=0;q<2;q++){
+      var sel = good.filter(function(g){ return g.q===q; });
+      var col = new Float64Array(sel.length), tm = new Float64Array(W);
+      for (k=0;k<W;k++){
+        for (var j=0;j<sel.length;j++) col[j] = E(sel[j].pos + Math.round(sel[j].lag) - pre + k);
+        col.sort(); tm[k] = sel.length ? col[sel.length>>1] : 0;
+      }
+      TM.push(tm);
+    }
+    for (q=0;q<2;q++){
+      var am = amplitudeFromTemplate(TM[q], envRate, bph, opts.lift);
+      R.tpl.push({T:TM[q], ref:ref[q], pre:pre, amp:am});
+      if (am) amps.push(am.amp);
+    }
+    R.amp = amps.length ? amps.reduce(function(a,b){return a+b;},0)/amps.length : null;
+    if (amps.length === 2 && Math.abs(amps[0]-amps[1]) > 0.12*R.amp) R.amp = null; // tic and tac disagree: not reliable
+    if (R.amp !== null && (R.amp<90 || R.amp>380)) R.amp = null;
+    R.beats = [];
+    var origin = F.a;
+    for (i=0;i<good.length;i++) R.beats.push({n:good[i].n, q:good[i].q, dev:(good[i].t - (origin + good[i].n*P))*1000, out:!F.mask[i]});
+    if (R.sigmaMs > 2.5 || R.coverage < 0.3){ R.ok = false; R.msg = 'La señal es muy irregular para medir.'; return R; }
+    var qual;
+    if (R.sigmaMs < 0.3 && R.coverage > 0.8) qual = 'good';
+    else if (R.sigmaMs < 0.8 && R.coverage > 0.5) qual = 'warn';
+    else qual = 'bad';
+    R.quality = qual;
+    return R;
+  }
+
+  return {Front:Front, analyze:analyze, STD_BPH:STD_BPH};
+})();
+if (typeof module !== 'undefined') module.exports = TG;
+/*ENGINE_END*/
+</script>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var SETTLE = 2.0;
+  var LS_SET = 'tgArami.settings', LS_HIST = 'tgArami.history';
+
+  function lsGet(k, d){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } }
+  function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+
+  var S = Object.assign({bph:'21600', lift:53, dur:'30', hp:'2000', sens:40, gain:10, zoom:'20'}, lsGet(LS_SET, {}));
+  $('sBph').value = S.bph; $('sLift').value = S.lift; $('sDur').value = S.dur; $('sHp').value = S.hp;
+  $('sSens').value = S.sens; $('sGain').value = S.gain; $('zoom').value = S.zoom;
+  function syncTxt(){ $('sSensTxt').textContent = $('sSens').value + ' %'; $('sGainTxt').textContent = '×' + $('sGain').value; }
+  syncTxt();
+  ['sBph','sLift','sDur','sHp','sSens','sGain','zoom'].forEach(function(id){
+    $(id).addEventListener('input', function(){
+      S = {bph:$('sBph').value, lift:parseFloat($('sLift').value)||53, dur:$('sDur').value, hp:$('sHp').value, sens:parseInt($('sSens').value,10), gain:parseInt($('sGain').value,10), zoom:$('zoom').value};
+      lsSet(LS_SET, S); syncTxt();
+      if (id==='zoom') drawTape(lastResult);
+    });
+  });
+
+  var run = null, lastResult = null, wakeLock = null;
+  var hist = lsGet(LS_HIST, []);
+
+  function setStatus(t, err){ var el=$('status'); el.textContent = t; el.className = err ? 'err' : ''; }
+  function fmtRate(r){ var v = Math.round(r*10)/10; return (v>0?'+':v<0?'−':'') + Math.abs(v).toFixed(1); }
+  function qualTxt(q){ return q==='good'?'Buena':q==='warn'?'Regular':'Mala'; }
+
+  function showResult(R, provisional){
+    if (!R || !R.ok){ return; }
+    $('vRate').textContent = fmtRate(R.rate);
+    var se = Math.max(0.1, 1.96*R.rateSE);
+    $('vRateSub').textContent = '± ' + se.toFixed(1) + ' s/día' + (provisional ? ' · provisional' : '');
+    $('vAmp').textContent = R.amp ? String(Math.round(R.amp)) : '—';
+    $('vBe').textContent = R.be.toFixed(1);
+    $('vBph').textContent = String(R.bph);
+    var b = $('vQual'); b.textContent = qualTxt(R.quality); b.className = 'badge ' + R.quality;
+    $('vQualSub').textContent = R.used + ' de ' + R.expected + ' golpes · dispersión ' + R.sigmaMs.toFixed(2) + ' ms';
+  }
+
+  function clearReadout(){
+    ['vRate','vAmp','vBe','vBph'].forEach(function(id){ $(id).textContent='—'; });
+    $('vRateSub').innerHTML='&nbsp;'; $('vQual').textContent='—'; $('vQual').className='badge'; $('vQualSub').textContent='';
+  }
+
+  function css(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function sizeCanvas(c){ var r=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1; c.width=Math.round(r.width*dpr); c.height=Math.round(r.height*dpr); var g=c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); return {g:g,w:r.width,h:r.height}; }
+
+  function drawTape(R){
+    var o = sizeCanvas($('tape')), g=o.g, w=o.w, h=o.h;
+    g.clearRect(0,0,w,h);
+    var span = parseFloat($('zoom').value);
+    g.strokeStyle = css('--grid'); g.lineWidth = 1;
+    for (var i=1;i<10;i++){ var x=Math.round(w*i/10)+0.5; g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); }
+    g.strokeStyle = css('--muted'); g.globalAlpha=0.5; g.beginPath(); g.moveTo(Math.round(w/2)+0.5,0); g.lineTo(Math.round(w/2)+0.5,h); g.stroke(); g.globalAlpha=1;
+    g.fillStyle = css('--muted'); g.font = '11px system-ui,sans-serif';
+    g.fillText('−' + (span/2) + ' ms', 4, h-6); var tx='+' + (span/2) + ' ms'; g.fillText(tx, w-4-g.measureText(tx).width, h-6);
+    if (!R || !R.beats || !R.beats.length) return;
+    var total = run ? Math.max(R.expected, Math.floor(parseFloat(S.dur)/R.P)) : R.expected;
+    var rowH = (h-16)/Math.max(total,1);
+    var cTic = css('--tic'), cToc = css('--toc'), cOut = css('--muted');
+    var n0 = R.beats[0].n;
+    for (i=0;i<R.beats.length;i++){
+      var b = R.beats[i];
+      var dv = ((b.dev + span/2) % span + span) % span;
+      var x = dv/span*w, y = 4 + (b.n-n0)*rowH;
+      g.fillStyle = b.out ? cOut : (b.q ? cToc : cTic);
+      g.globalAlpha = b.out ? 0.5 : 1;
+      g.beginPath(); g.arc(x, y, 2.2, 0, Math.PI*2); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+
+  function drawShape(R){
+    var o = sizeCanvas($('shape')), g=o.g, w=o.w, h=o.h;
+    g.clearRect(0,0,w,h);
+    if (!R || !R.tpl) return;
+    var cols = [css('--tic'), css('--toc')], M = 0, q, k;
+    for (q=0;q<2;q++) for (k=0;k<R.tpl[q].T.length;k++) if (R.tpl[q].T[k]>M) M=R.tpl[q].T[k];
+    if (!M) return;
+    for (q=0;q<2;q++){
+      var tp = R.tpl[q], T = tp.T, N = T.length, shift = tp.ref - R.tpl[0].ref;
+      g.strokeStyle = cols[q]; g.lineWidth = 1.5; g.beginPath();
+      for (k=0;k<N;k++){ var x = (k - shift)/N*w, y = h-8 - T[k]/M*(h-24); if (k) g.lineTo(x,y); else g.moveTo(x,y); }
+      g.stroke();
+      if (tp.amp){
+        g.fillStyle = cols[q]; g.font = '600 11px system-ui,sans-serif';
+        [['A',tp.amp.A],['C',tp.amp.C]].forEach(function(m){ var x=(m[1]-shift)/N*w; g.fillText(m[0], x-3, q?24:12); });
+      }
+    }
+  }
+
+  function renderHist(){
+    var tb = $('hist'); tb.textContent = '';
+    hist.slice(0,8).forEach(function(r){
+      var tr = document.createElement('tr');
+      [r.time, fmtRate(r.rate) + ' ±' + r.se.toFixed(1), r.amp ? Math.round(r.amp)+'°' : '—', r.be.toFixed(1), qualTxt(r.q)].forEach(function(t){ var td=document.createElement('td'); td.textContent=t; tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+    var last = hist.slice(0,3);
+    if (last.length >= 2){
+      var rs = last.map(function(r){return r.rate;}), mx=Math.max.apply(null,rs), mn=Math.min.apply(null,rs);
+      $('spread').textContent = 'Diferencia entre las últimas ' + last.length + ' lecturas: ' + (mx-mn).toFixed(1) + ' s/día';
+    } else $('spread').textContent = hist.length ? '' : 'Aún no hay lecturas.';
+  }
+  $('clearHist').addEventListener('click', function(){ hist = []; lsSet(LS_HIST, hist); renderHist(); });
+
+  var WORKLET = "class Cap extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0;this.f=0;}process(i){var c=i[0]&&i[0][0];if(c){if(this.n===0)this.f=currentFrame;this.b.set(c,this.n);this.n+=c.length;if(this.n+128>this.b.length){this.port.postMessage({f:this.f,d:this.b.slice(0,this.n)});this.n=0;}}return true;}}registerProcessor('tg-cap',Cap);";
+
+  async function start(){
+    if (run) return;
+    if (!window.isSecureContext){ setStatus('El micrófono solo funciona si abres la página con https:// al principio de la dirección.', true); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ setStatus('Este navegador no deja usar el micrófono. Ábrela en Chrome.', true); return; }
+    $('go').disabled = true;
+    setStatus('Pidiendo el micrófono…');
+    var stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:1}});
+    } catch(e){
+      $('go').disabled = false;
+      if (e && (e.name==='NotAllowedError' || e.name==='SecurityError')) setStatus('No hay permiso para el micrófono. Tócalo en el candado de la barra de direcciones y permítelo.', true);
+      else setStatus('No se pudo abrir el micrófono (' + (e && e.name || 'error') + ').', true);
+      return;
+    }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ctx = new AC({latencyHint:'interactive'});
+    try { await ctx.resume(); } catch(e){}
+    var fs = ctx.sampleRate, dur = parseFloat(S.dur);
+    var front = new TG.Front(fs, parseFloat(S.hp), SETTLE + dur + 2);
+    run = {ctx:ctx, stream:stream, front:front, fs:fs, dur:dur, nextFrame:-1, gaps:0, settleEnv:Math.round(SETTLE*front.envRate), totalSamples:Math.round((SETTLE+dur)*fs), lastAnalysis:0, meter:{snr:0,lvl:0,flash:0}, opts:{bph:parseInt(S.bph,10), lift:S.lift, sens:S.sens/100, iters:2}, done:false};
+    var src = ctx.createMediaStreamSource(stream);
+    var sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);
+    var onChunk = function(frame, data){
+      if (!run || run.done) return;
+      if (run.nextFrame >= 0 && frame !== run.nextFrame) run.gaps++;
+      run.nextFrame = frame + data.length;
+      var r = run.front.push(data, S.gain);
+      run.meter.lvl = Math.max(run.meter.lvl*0.85, r.peak);
+      if (run.lastThr && r.envMax > run.lastThr) run.meter.flash = performance.now();
+      if (run.front.samples >= run.totalSamples) finish(false);
+    };
+    try {
+      if (!ctx.audioWorklet) throw new Error('no worklet');
+      var url = URL.createObjectURL(new Blob([WORKLET], {type:'application/javascript'}));
+      await ctx.audioWorklet.addModule(url);
+      var node = new AudioWorkletNode(ctx, 'tg-cap', {numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[1], channelCount:1, channelCountMode:'explicit'});
+      node.port.onmessage = function(ev){ onChunk(ev.data.f, ev.data.d); };
+      src.connect(node); node.connect(sink); run.node = node;
+    } catch(e){
+      var sp = ctx.createScriptProcessor(4096, 1, 1), frame = 0;
+      sp.onaudioprocess = function(ev){ var d = new Float32Array(ev.inputBuffer.getChannelData(0)); onChunk(frame, d); frame += d.length; };
+      src.connect(sp); sp.connect(sink); run.node = sp;
+    }
+    run.src = src;
+    try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch(e){}
+    $('go').disabled = false; $('go').textContent = 'Parar'; $('go').classList.add('stop');
+    clearReadout(); lastResult = null; drawTape(null); drawShape(null);
+    loop();
+  }
+
+  function stopAudio(){
+    if (!run) return;
+    try { run.src.disconnect(); run.node.disconnect(); } catch(e){}
+    try { run.stream.getTracks().forEach(function(t){t.stop();}); } catch(e){}
+    try { run.ctx.close(); } catch(e){}
+    try { if (wakeLock) wakeLock.release(); } catch(e){}
+    wakeLock = null;
+  }
+
+  function finish(manual){
+    if (!run || run.done) return;
+    run.done = true;
+    var r = run; stopAudio();
+    var fr = r.front, from = r.settleEnv, to = fr.n, secs = (to-from)/fr.envRate;
+    var opts = Object.assign({}, r.opts, {iters:3});
+    var R = secs > 4 ? TG.analyze(fr.env, from, to, fr.envRate, opts) : {ok:false, msg:'Lectura demasiado corta.'};
+    run = null;
+    $('go').textContent = 'Medir otra vez'; $('go').classList.remove('stop'); $('prog').style.width = '0';
+    lastResult = R.ok ? R : null;
+    if (R.ok){
+      showResult(R, false); drawTape(R); drawShape(R);
+      var msg = 'Listo. ' + (manual ? 'Lectura de ' + Math.round(secs) + ' s (la paraste antes). ' : '');
+      if (opts.bph && R.detBph && R.detBph !== opts.bph) msg += 'Ojo: el sonido parece de ' + R.detBph + ' BPH, revisa el ajuste. ';
+      if (r.gaps) msg += 'Hubo cortes de audio; repite la lectura. ';
+      if (R.quality === 'bad') msg += 'Calidad mala: acerca el reloj al micrófono o busca más silencio.';
+      setStatus(msg.trim());
+      var now = new Date();
+      hist.unshift({time: String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'), rate:R.rate, se:Math.max(0.1,1.96*R.rateSE), amp:R.amp, be:R.be, q:R.quality});
+      hist = hist.slice(0,20); lsSet(LS_HIST, hist); renderHist();
+    } else {
+      clearReadout(); drawTape(null); drawShape(null);
+      setStatus((R.msg || 'No se pudo medir.') + ' Acerca el reloj al micrófono y prueba otra vez.', true);
+    }
+  }
+
+  function loop(){
+    if (!run || run.done) return;
+    var fr = run.front, el = fr.samples/run.fs, now = performance.now();
+    if (el < SETTLE) setStatus('Quieto… empieza en ' + Math.ceil(SETTLE-el) + ' s');
+    else setStatus('Midiendo… ' + Math.floor(el-SETTLE) + ' de ' + run.dur + ' s');
+    $('prog').style.width = Math.min(100, (el/(SETTLE+run.dur))*100) + '%';
+    // signal meter over the last 1.5 s
+    if (!run.lastMeter || now - run.lastMeter > 300){
+      run.lastMeter = now;
+      var to = fr.n, from = Math.max(0, to - Math.round(1.5*fr.envRate));
+      if (to - from > 1000){
+        var lo=0, hi=0, tmp=[]; for (var i=from;i<to;i+=2) tmp.push(fr.env[i]); tmp.sort(function(a,b){return a-b;});
+        lo = tmp[Math.floor(tmp.length*0.5)]; hi = tmp[Math.floor(tmp.length*0.997)];
+        var snrDb = 20*Math.log10(Math.max(hi,1e-12)/Math.max(lo,1e-12));
+        run.meter.snr = snrDb;
+        if (!run.lastThr || el < SETTLE+3) run.lastThr = lo + run.opts.sens*(hi-lo);
+        var tx = snrDb < 6 ? 'No se oye el tic' : snrDb < 12 ? 'Débil' : snrDb < 20 ? 'Bien' : 'Muy bien';
+        $('mSnrTxt').textContent = tx + ' (' + snrDb.toFixed(0) + ' dB)';
+        var bar = $('mSnr'); bar.style.width = Math.max(2, Math.min(100, snrDb/30*100)) + '%';
+        bar.style.background = snrDb < 6 ? css('--bad') : snrDb < 12 ? css('--warn') : css('--good');
+      }
+    }
+    var lvlDb = 20*Math.log10(Math.max(run.meter.lvl, 1e-6));
+    $('mLvl').style.width = Math.max(0, Math.min(100, (lvlDb+60)/60*100)) + '%';
+    $('flash').className = (now - run.meter.flash < 70) ? 'on' : '';
+    // provisional analysis
+    if (el > SETTLE + 4 && now - run.lastAnalysis > Math.max(1500, 4*(run.lastCost||0))){
+      run.lastAnalysis = now;
+      var R = TG.analyze(fr.env, run.settleEnv, fr.n, fr.envRate, run.opts);
+      run.lastCost = performance.now() - now;
+      if (R.ok){ run.lastThr = R.thr; showResult(R, true); drawTape(R); lastResult = R; }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  $('go').addEventListener('click', function(){ if (run) finish(true); else start(); });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden && run) { stopAudio(); run = null; $('go').textContent='Empezar'; $('go').classList.remove('stop'); setStatus('Se paró porque saliste de la página.', true); } });
+  window.addEventListener('resize', function(){ drawTape(lastResult); drawShape(lastResult); });
+  renderHist(); drawTape(null); drawShape(null);
+  if (!window.isSecureContext) setStatus('Ábrela con https:// al principio de la dirección; si no, Chrome no deja usar el micrófono.', true);
+})();
+</script>
+</body>
+</html>
