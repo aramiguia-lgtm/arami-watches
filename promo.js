@@ -28,7 +28,7 @@ function build(){
   var css = document.createElement("style");
   css.textContent =
     "#promoSport{display:flex;flex-direction:column;gap:12px;align-items:center;background:var(--surface,#fff);border:1px solid var(--line,#D6DEE6);border-radius:16px;padding:12px}" +
-    "#promoSport a.pimg{display:block;width:100%;max-width:600px;line-height:0}" +
+    "#promoSport a.psimg{display:block;width:100%;max-width:600px;line-height:0}" +
     "#promoSport img{width:100%;height:auto;border-radius:10px;display:block}" +
     "#promoSport .pfoot{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}" +
     "#promoSport .pnote{font-size:13px;color:var(--muted,#5B6C7D)}";
@@ -37,7 +37,7 @@ function build(){
   var box = document.createElement("section");
   box.id = "promoSport";
   box.innerHTML =
-    '<a class="pimg" target="_blank" rel="noopener"><img alt="" width="1199" height="1312" decoding="async"></a>' +
+    '<a class="psimg" target="_blank" rel="noopener"><img alt="" width="1199" height="1312" decoding="async"></a>' +
     '<div class="pfoot"><a class="btn primary" id="promoSportWa" target="_blank" rel="noopener"></a><span class="pnote"></span></div>';
 
   var hero = view.querySelector(".hero");
@@ -51,7 +51,7 @@ function build(){
     var t = TXT[l];
     if (img.getAttribute("src") !== IMG[l]) img.src = IMG[l];
     img.alt = t.alt;
-    box.querySelector("a.pimg").href = IMG[l];
+    box.querySelector("a.psimg").href = IMG[l];
     var b = box.querySelector("#promoSportWa");
     b.textContent = t.btn;
     b.href = "https://wa.me/" + wa() + "?text=" + encodeURIComponent(t.msg);
