@@ -14,8 +14,8 @@ head='''<!doctype html>
 <html lang="es"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ARAMI Watches</title>
-<meta name="description" content="Relojes automáticos ARAMI: máquina japonesa, cristal de zafiro, acero o titanio. Elige tu modelo y pide por WhatsApp.">
+<title>ARAMI Watches | Relojes automáticos a tu medida en Miami</title>
+<meta name="description" content="Relojes ARAMI a tu medida: máquina Seiko japonesa, cristal de zafiro, acero o titanio. Armados a mano en Miami, envío a todo EE. UU. Pide por WhatsApp.">
 <meta name="theme-color" content="#0E1C2B">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-DW34TXMY70"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-DW34TXMY70");</script>
@@ -25,10 +25,22 @@ head='''<!doctype html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ARAMI">
+<link rel="canonical" href="https://aramiwatches.com/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="ARAMI Watches">
-<meta property="og:description" content="Relojes automáticos con máquina japonesa y cristal de zafiro. Pide por WhatsApp.">
-<meta property="og:image" content="https://aramiwatches.com/og-logo.jpg">
+<meta property="og:site_name" content="ARAMI Watches">
+<meta property="og:url" content="https://aramiwatches.com/">
+<meta property="og:locale" content="es_US">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="ARAMI Watches · Relojes a tu medida">
+<meta property="og:description" content="Relojes automáticos con máquina Seiko japonesa y cristal de zafiro, armados a mano en Miami. Elige tu modelo y pide por WhatsApp.">
+<meta property="og:image" content="https://aramiwatches.com/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo de ARAMI Watches y tres relojes cronógrafo de colores">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ARAMI Watches · Relojes a tu medida">
+<meta name="twitter:image" content="https://aramiwatches.com/og-cover.jpg">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "ARAMI Watches", "url": "https://aramiwatches.com/", "logo": "https://aramiwatches.com/og-logo.jpg", "description": "Relojes automáticos a tu medida, armados a mano en Miami.", "areaServed": "US", "contactPoint": {"@type": "ContactPoint", "telephone": "+1-305-452-3548", "contactType": "sales", "availableLanguage": ["Spanish", "English"]}}</script>
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 </head><body>
 '''

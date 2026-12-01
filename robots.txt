@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://aramiwatches.com/sitemap.xml
